@@ -15,6 +15,11 @@ from app.schemas.product import (
     ProductResponse,
     ProductUpdate,
 )
+from app.services.review_service import (
+    get_product_reviews_payload,
+    get_rating_summaries,
+    serialize_product_with_rating,
+)
 
 router = APIRouter(tags=["Products"])
 
@@ -201,11 +206,16 @@ def list_customer_products(
         .all()
     )
 
+    summaries = get_rating_summaries(db, [p.product_id for p in products])
+
     return {
         "total": total,
         "limit": limit,
         "offset": offset,
-        "products": products,
+        "products": [
+            serialize_product_with_rating(p, summaries.get(p.product_id))
+            for p in products
+        ],
     }
 
 
@@ -222,10 +232,11 @@ def get_customer_product(
     product_id: str,
     db: Session = Depends(get_db),
 ):
+    normalized_id = product_id.strip().upper()
     product = (
         db.query(Product)
         .filter(
-            Product.product_id == product_id.strip().upper(),
+            Product.product_id == normalized_id,
             Product.is_active.is_(True),
         )
         .first()
@@ -237,7 +248,32 @@ def get_customer_product(
             detail="Product not found or currently unavailable.",
         )
 
-    return product
+    summaries = get_rating_summaries(db, [product.product_id])
+    return serialize_product_with_rating(product, summaries.get(product.product_id))
+
+
+@router.get("/products/{product_id}/reviews")
+def list_product_reviews(
+    product_id: str,
+    db: Session = Depends(get_db),
+):
+    normalized_id = product_id.strip().upper()
+    product = (
+        db.query(Product)
+        .filter(
+            Product.product_id == normalized_id,
+            Product.is_active.is_(True),
+        )
+        .first()
+    )
+
+    if product is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Product not found or currently unavailable.",
+        )
+
+    return get_product_reviews_payload(db, normalized_id)
 
 
 # ---------------------------------------------------------

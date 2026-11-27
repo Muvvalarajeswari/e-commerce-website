@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 
 from sqlalchemy.orm import Session
 
-from app.llm.ollama_client import generate_answer
+from app.llm.client import generate_answer
 from app.models import Product
 from app.retrieval.search import search_relevant_chunks
 from app.services.order_data_service import (
@@ -24,7 +24,16 @@ You receive information from:
 
 Rules:
 - Use only the supplied live database information and retrieved document evidence.
-- Live database information is authoritative for current prices, stock, orders and shipments.
+- Live database information is authoritative for current prices, stock, orders and  shipments.
+- For refund questions, retrieve and use the refund policy document.
+- Explain refund timelines only when explicitly supported by policy evidence.
+- Distinguish refund initiation, processing and bank credit timelines.
+- Never invent a refund processing period or bank settlement date.
+- If no active refund policy is available, explain that the timeline
+  cannot currently be verified.
+- Do not use warranty policy information to answer refund questions.
+- Do not assume that a product is eligible for a refund merely because
+  the customer requests one.
 - Policy documents are authoritative for policy conditions.
 - Never invent prices, stock quantities, order details, tracking numbers or delivery dates.
 - Never combine information from different orders.
@@ -40,6 +49,24 @@ Rules:
 - Convert warranty months into years when it helps the customer understand.
 - Do not claim that a claim has been approved or that a repair, replacement
   or refund has been completed unless the supplied records confirm it.
+- Answer the customer's exact question directly before adding explanations.
+- Extract and include all relevant dates, durations, and timelines
+  explicitly stated in the retrieved policy.
+- For refund timelines, distinguish refund initiation from bank credit.
+- For return questions, state the return window and its starting point.
+- For exchange questions, distinguish eligibility, approval,
+  inspection, stock availability, and replacement dispatch.
+- Never convert a request eligibility condition into a guarantee.
+- Never promise a refund, repair, or replacement without evidence.
+- If the retrieved document contains the requested information,
+  provide it clearly even when the document is sample data.
+- Clearly label fictional policy information as sample information,
+  but do not omit the requested answer merely because it is sample data.
+- When explaining exchange or replacement timelines, always preserve
+  all conditions stated in the policy.
+- Do not state that a replacement will be shipped unless inspection
+  is passed, stock is confirmed, and approval is established.
+- Distinguish between requesting an exchange and receiving approval.
 """
 
 
@@ -135,6 +162,24 @@ def is_order_request(question: str) -> bool:
     text = re.sub(r"\s+", " ", question.casefold()).strip()
 
     if re.search(r"\bORD-[A-Z0-9]+\b", question.upper()):
+        return True
+
+    if re.search(r"\bRET-[A-Z0-9]+\b", question.upper()):
+        return True
+
+    is_policy_question = any(
+        word in text
+        for word in ("policy", "window", "eligible", "eligibility", "rules")
+    )
+
+    if not is_policy_question and any(
+        re.search(pattern, text)
+        for pattern in (
+            r"\bmy\s+(returns?|refunds?)\b",
+            r"\b(track|check|view|show|status\s+of)\s+(my\s+)?(returns?|refunds?)\b",
+            r"\b(return|refund)\s+status\b",
+        )
+    ):
         return True
 
     order_patterns = (
@@ -234,6 +279,12 @@ def is_product_request(
 def extract_order_number(question: str) -> str | None:
     """Extract an order number such as ORD-ABC123."""
     match = re.search(r"\bORD-[A-Z0-9]+\b", question.upper())
+    return match.group(0) if match else None
+
+
+def extract_return_number(question: str) -> str | None:
+    """Extract a return number such as RET-ABC123."""
+    match = re.search(r"\bRET-[A-Z0-9]+\b", question.upper())
     return match.group(0) if match else None
 
 
@@ -721,6 +772,42 @@ def _order_created_at_sort_key(order: dict) -> float:
         return float("-inf")
 
 
+def _append_return_and_refund_lines(lines: list[str], order: dict) -> None:
+    """Append return request and refund status lines when present on an order."""
+    returns = order.get("returns") or []
+    refunds = order.get("refunds") or []
+
+    if returns:
+        lines.append("Returns:")
+        for ret in returns:
+            ret_num = ret.get("return_number") or "Return"
+            ret_status = str(ret.get("return_status") or "unknown").replace("_", " ").title()
+            insp = str(ret.get("inspection_status") or "pending").replace("_", " ").title()
+            lines.append(f"- {ret_num}: {ret_status} (Inspection: {insp})")
+            if ret.get("reason"):
+                lines.append(f"  Reason: {ret['reason']}")
+            ret_items = ret.get("items") or []
+            if ret_items:
+                summary = ", ".join(
+                    f"{it.get('product_name') or it.get('product_id') or 'Product'} x {it.get('quantity', 1)}"
+                    for it in ret_items
+                )
+                lines.append(f"  Returned items: {summary}")
+            restocked_date = _format_order_date(ret.get("restocked_at"))
+            if restocked_date:
+                lines.append(f"  Restocked on: {restocked_date}")
+
+    if refunds:
+        lines.append("Refunds:")
+        for rf in refunds:
+            rf_num = rf.get("refund_number") or "Refund"
+            rf_status = str(rf.get("refund_status") or "unknown").replace("_", " ").title()
+            rf_amount = rf.get("refund_amount")
+            amount_text = _format_inr(rf_amount) if rf_amount is not None else "Not available"
+            ref_suffix = f" | Ref: {rf['payment_reference']}" if rf.get("payment_reference") else ""
+            lines.append(f"- {rf_num}: {rf_status} ({amount_text}){ref_suffix}")
+
+
 def format_customer_order_answer(
     order: dict,
     question: str,
@@ -791,6 +878,8 @@ def format_customer_order_answer(
         if placed_date:
             lines.append(f"Order date: {placed_date}")
 
+        _append_return_and_refund_lines(lines, order)
+
         return "\n".join(lines)
 
     if order_status == "cancelled":
@@ -799,6 +888,8 @@ def format_customer_order_answer(
 
         if payment_status != "unknown":
             lines.append(f"Payment status: {payment_status.title()}")
+
+        _append_return_and_refund_lines(lines, order)
 
         return "\n".join(lines)
 
@@ -819,8 +910,6 @@ def format_customer_order_answer(
 
         if delivered_date:
             lines.append(f"Delivery date: {delivered_date}")
-        elif shipment_status == "delivered":
-            lines.append("Delivery status: Delivered")
 
     elif shipment_status:
         lines.append(f"Shipment status: {shipment_status.replace('_', ' ').title()}")
@@ -832,6 +921,8 @@ def format_customer_order_answer(
 
     if payment_status != "unknown":
         lines.append(f"Payment status: {payment_status.title()}")
+
+    _append_return_and_refund_lines(lines, order)
 
     return "\n".join(lines)
 
@@ -1024,7 +1115,11 @@ def answer_customer_question(
             }
 
         order_number = extract_order_number(clean_question)
+        return_number = extract_return_number(clean_question)
         latest_order_request = is_latest_order_request(clean_question)
+        lowered_question = clean_question.casefold()
+        mentions_return = "return" in lowered_question
+        mentions_refund = "refund" in lowered_question
 
         if order_number:
             order = get_customer_order_by_number(
@@ -1051,10 +1146,37 @@ def answer_customer_question(
                 limit=50,
             )
 
-            orders = filter_orders_by_mentioned_product(
-                orders=orders,
-                question=clean_question,
-            )
+            if return_number:
+                orders = [
+                    order
+                    for order in orders
+                    if any(
+                        ret.get("return_number") == return_number
+                        for ret in (order.get("returns") or [])
+                    )
+                ]
+                if not orders:
+                    return {
+                        "answer": (
+                            f"I couldn't find return {return_number} in your account. "
+                            "Please check the return number."
+                        ),
+                        "sources": [],
+                    }
+            else:
+                orders = filter_orders_by_mentioned_product(
+                    orders=orders,
+                    question=clean_question,
+                )
+
+                if mentions_return:
+                    with_returns = [o for o in orders if o.get("returns")]
+                    if with_returns:
+                        orders = with_returns
+                elif mentions_refund:
+                    with_refunds = [o for o in orders if o.get("refunds") or o.get("returns")]
+                    if with_refunds:
+                        orders = with_refunds
 
             if latest_order_request and orders:
                 orders = sorted(
@@ -1071,12 +1193,32 @@ def answer_customer_question(
                         item.get("product_name", "Product")
                         for item in order.get("items", [])
                     )
+                    placed_date = _format_order_date(order.get("created_at"))
+                    line_parts = [
+                        f"- Order: {order.get('order_number', 'Unavailable')}",
+                        f"Status: {order.get('order_status', 'Unknown')}",
+                    ]
+                    if placed_date:
+                        line_parts.append(f"Date: {placed_date}")
+                    line_parts.append(f"Products: {product_names or 'Not available'}")
 
-                    order_options.append(
-                        f"- Order: {order.get('order_number', 'Unavailable')} | "
-                        f"Status: {order.get('order_status', 'Unknown')} | "
-                        f"Products: {product_names or 'Not available'}"
-                    )
+                    order_returns = order.get("returns") or []
+                    if order_returns:
+                        ret_summary = ", ".join(
+                            f"{r.get('return_number')} ({str(r.get('return_status') or '').replace('_', ' ')})"
+                            for r in order_returns
+                        )
+                        line_parts.append(f"Return: {ret_summary}")
+
+                    order_refunds = order.get("refunds") or []
+                    if order_refunds:
+                        rf_summary = ", ".join(
+                            f"{rf.get('refund_number')} ({rf.get('refund_status')})"
+                            for rf in order_refunds
+                        )
+                        line_parts.append(f"Refund: {rf_summary}")
+
+                    order_options.append(" | ".join(line_parts))
 
                 return {
                     "answer": (
@@ -1379,7 +1521,7 @@ def answer_customer_question(
             product_id=(resolved_product_id if is_product_specific else None),
             top_k=top_k,
             category=selected_category,
-            general_only=not is_product_specific,
+            general_only=False,
         )
 
         if chunks:
@@ -1479,7 +1621,7 @@ def answer_customer_question(
         }
 
     # -----------------------------------------------------
-    # 6. GENERATE GROUNDED ANSWER USING OLLAMA
+    # 6. GENERATE GROUNDED ANSWER USING LLM
     # -----------------------------------------------------
     prompt = f"""
 Customer question:

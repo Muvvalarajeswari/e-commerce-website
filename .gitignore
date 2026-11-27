@@ -38,6 +38,12 @@ Thumbs.db
 # Runtime storage and uploaded documents
 storage/
 
-# Pytest / coverage
+# Pytest / coverage / lint
 .coverage
 htmlcov/
+.ruff_cache/
+
+# Frontend dependencies & build output
+node_modules/
+frontend/dist/
+frontend/.vite/

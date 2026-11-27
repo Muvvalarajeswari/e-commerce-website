@@ -25,7 +25,6 @@ Mako==1.4.3
 MarkupSafe==3.0.4
 nltk==3.10.4
 numpy==2.5.4
-ollama==0.6.3
 openpyxl==3.1.5
 opentelemetry-api==1.45.1
 packaging==26.3

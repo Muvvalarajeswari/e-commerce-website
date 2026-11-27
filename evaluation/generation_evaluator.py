@@ -1,7 +1,7 @@
 
 """Phase 2 generation evaluator for the customer-support RAG engine.
 
-Evaluates generated answers using an Ollama judge.
+Evaluates generated answers using the configured LLM judge (Groq / Gemini).
 
 Metrics:
 - faithfulness
@@ -22,18 +22,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-import ollama
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
 from app.config import settings
+from app.llm.client import generate_answer
 from app.services.answer_service import answer_customer_question
-
 
 logger = logging.getLogger(__name__)
 
-JUDGE_MODEL = "qwen2.5:3b"
+JUDGE_MODEL = settings.GROQ_CHAT_MODEL
 JUDGE_VERSION = "generation-judge-v1"
 
 SCORE_MIN = 1
@@ -195,14 +194,14 @@ def _parse_judge_response(content: str) -> dict:
 
 
 def judge_generation(
-    client: ollama.Client,
+    client: Any,
     question: str,
     context: str,
     answer: str,
     reference_answer: str,
     cache: dict,
 ) -> dict:
-    """Evaluate one generated answer using the Ollama judge."""
+    """Evaluate one generated answer using the configured LLM judge."""
 
     key = _cache_key(
         question,
@@ -236,25 +235,10 @@ Return JSON only.
 
     for attempt in range(1, 3):
         try:
-            response = client.chat(
-                model=JUDGE_MODEL,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": JUDGE_SYSTEM_PROMPT,
-                    },
-                    {
-                        "role": "user",
-                        "content": user_prompt,
-                    },
-                ],
-                format="json",
-                options={
-                    "temperature": 0,
-                },
+            content = generate_answer(
+                prompt=user_prompt,
+                system_prompt=JUDGE_SYSTEM_PROMPT,
             )
-
-            content = response.message.content
             judgment = _parse_judge_response(content)
 
             cache[key] = judgment
@@ -269,7 +253,7 @@ Return JSON only.
             )
 
     raise RuntimeError(
-        f"Ollama judge failed after two attempts: {last_error}"
+        f"LLM judge failed after two attempts: {last_error}"
     )
 
 
@@ -353,9 +337,7 @@ def run_generation_evaluation(dataset: list[dict]) -> dict:
         autocommit=False,
     )
 
-    client = ollama.Client(
-        host=settings.OLLAMA_BASE_URL
-    )
+    client = None
 
     cache = _load_json(CACHE_PATH, {})
     results = []
@@ -497,8 +479,8 @@ def run_generation_evaluation(dataset: list[dict]) -> dict:
         "evaluation_name": "Phase 2 - RAG Generation Evaluation",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "database": "ecommerce_chatbot_backup_inspect",
-        "generation_model": settings.OLLAMA_CHAT_MODEL,
-        "embedding_model": settings.OLLAMA_EMBEDDING_MODEL,
+        "generation_model": settings.GROQ_CHAT_MODEL,
+        "embedding_model": settings.GEMINI_EMBEDDING_MODEL,
         "judge_model": JUDGE_MODEL,
         "judge_version": JUDGE_VERSION,
         "score_scale": "1-5; percentage = score / 5 * 100",

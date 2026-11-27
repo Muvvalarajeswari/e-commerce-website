@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-navy: #0B3558;
+    --color-teal: #087E8B;
+    --color-emerald: #16A36A;
+    --color-offwhite: #F7F9FC;
+    --color-charcoal: #263445;
+  }
+
+  html,
+  body {
+    background-color: #F7F9FC;
+    color: #263445;
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+}
+
+/* Subtle custom scrollbar for chat and table containers */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}

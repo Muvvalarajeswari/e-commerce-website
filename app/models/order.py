@@ -38,6 +38,12 @@ class Order(Base):
     payment_status: Mapped[str] = mapped_column(
         String(30), nullable=False, default="pending"
     )
+    payment_method: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="cod",
+        server_default="cod",
+    )
     total_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False

@@ -1,0 +1,1100 @@
+{
+  "09f2d518505beb026358dd711d92540eca38a3b13f2aa4d4b0be4ec3df00832f": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims about exclusions and repair coverage are not in the context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "the answer directly addresses the customer's question about warranty duration"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains the warranty period but not the exclusions and repair coverage details"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "the answer includes information not in the context, such as exclusions and repair coverage"
+    }
+  },
+  "d7c9befd28c5affd29f687b37aad28223e85098c0615418b39e4c50c38ae48eb": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about warranty expiry date are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "answer directly addresses the customer's question about warranty start date"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty information, but not specific to the start date"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "reference answer is more accurate but the generated answer is not incorrect based on the given context"
+    }
+  },
+  "8951b584b55e2102c3ad12a89cc57a6b0ce23331a98d9644e1efd88f96a21d82": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about sample documents are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "answer addresses the customer's question directly"
+    },
+    "context_relevance": {
+      "score": 2,
+      "reason": "context contains sample documents not relevant to the question"
+    },
+    "answer_correctness": {
+      "score": 3,
+      "reason": "answer includes correct information but also incorrect claims about sample documents"
+    }
+  },
+  "0bad96012b2d4f3374ba6f324c6259693735fcb0e59eaa16b4dcdc62520a1c06": {
+    "faithfulness": {
+      "score": 1,
+      "reason": "Sample documents do not reflect official policy"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "Directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "Context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "Claims about warranty coverage are correct but based on sample documents"
+    }
+  },
+  "905d1f58e4f80747036be5c0092559247cf5dd3ef585b64d3c584dded593a241": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about fictional documents are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "reference answer is more correct than generated answer"
+    }
+  },
+  "64f711e511f97e443c9661b7763ac9f4be6791c45e305c5646362428f890af40": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about version 1 are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "addresses the customer's question directly"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 3,
+      "reason": "answer is correct but contains unsupported claims about version 1"
+    }
+  },
+  "6cbc4278d8398205a140c97726530a433435156abe200321280143dafd77722a": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported by context but sample policy is noted"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains the relevant exclusions information"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer aligns with the reference answer while respecting the retrieved context"
+    }
+  },
+  "00ff74c2b112bedd52ece3ee312acb677cc0b3d32b295124a4bd4a839fb5f9f4": {
+    "faithfulness": {
+      "score": 1,
+      "reason": "Claims about sample documents are invented"
+    },
+    "answer_relevance": {
+      "score": 3,
+      "reason": "Partially addresses the question but includes irrelevant information"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "Context contains relevant exclusions but also irrelevant sample information"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "Correct about exclusions but includes irrelevant sample information"
+    }
+  },
+  "8a5e5713c263c01e9b50de6565819ff83595414c1b73ef1e634edadf94d3d850": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about fictional documents are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 3,
+      "reason": "partially addresses the question but lacks specific details"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "partially correct but lacks specific details and contradicts reference answer"
+    }
+  },
+  "8c1264b1f07eab7f66a2e104455af6bc40293e11eb88c9886bc875bcb0d13eaf": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported by context but sample documents are noted"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer agrees with reference answer while respecting the retrieved context"
+    }
+  },
+  "c313bd895edea130672311f29c63e738c511a7820cf5d3a01dac8b73b86c9c1d": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "Claims about warranty expiry are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "Answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "Context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 3,
+      "reason": "Answer aligns with reference answer but includes additional irrelevant information"
+    }
+  },
+  "e0910ed26bc49b0d61bc7d1d42466b90b5c8e869672f49da077fd7162d9dab15": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported but not all in the exact wording of the reference answer"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "the answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains the relevant warranty period information but is not directly relevant to the customer's question"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "the answer is correct but includes a disclaimer about the sample nature of the information"
+    }
+  },
+  "ec563bacfcffc2b2c43a6868f2ed702b15d0755d35359c90cbcf09ff5975c6c2": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about warranty start date are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 3,
+      "reason": "partially addresses the customer's question about warranty start date"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty information"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "answer does not fully match the reference answer"
+    }
+  },
+  "64f5764eec6b09a303ffd7fecb9cd06dc27b58e6537773036cdf98b2b158313f": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "Claims about accidental damage, liquid damage, unauthorized repairs, misuse, normal wear and tear, or damage caused by an unauthorized charger or accessory are not covered are not supported by the context"
+    },
+    "answer_relevance": {
+      "score": 3,
+      "reason": "The answer addresses the customer's question about what types of defects are covered under the warranty"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "The context contains useful information about the warranty coverage, exclusions, and how to request warranty service"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "The reference answer is correct, but the generated answer includes additional information not supported by the context"
+    }
+  },
+  "dc43fbbb1c02dd013ca7c3510700f21e9a06987fab689ea7934de797281456b1": {
+    "faithfulness": {
+      "score": 1,
+      "reason": "Invented claim about sample documents"
+    },
+    "answer_relevance": {
+      "score": 3,
+      "reason": "Partially addresses the question but with irrelevant information"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "Context contains relevant warranty information but not directly addressing the question"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "Incorrect about warranty coverage but relevant information provided"
+    }
+  },
+  "436e9a418315f9bcddbe794fa95116234e29704a5b4c973ddc9ae64b4deaaa00": {
+    "faithfulness": {
+      "score": 1,
+      "reason": "Claims about fictional documents are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "The answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 2,
+      "reason": "Context contains multiple versions of the same policy document, none of which provide specific proof requirements"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "The reference answer is more concise and accurate, but the generated answer provides additional context about the source of the information"
+    }
+  },
+  "d055e58e0c5d1483ea53d09f63857c53054a541752c2c42d16ac9c84198d5bcf": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported by context but not all context is relevant"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information but is not specific to the customer's question"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer aligns with the reference answer while respecting the retrieved context"
+    }
+  },
+  "f0b09fe9c55749bc999e0e6bfaaf07ab21928794a558190abb0ca84c03046409": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported by context but sample policy is noted"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant exclusions information"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer aligns with reference answer while noting the sample nature of the policy"
+    }
+  },
+  "3bcd697ab6b88e1fd0c864680b79a86204d81e9b00cca642ddaa7947540dd770": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims about sample documents are correct, but not invented"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "the answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant exclusions information, but not all sources provide the same level of detail"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "the answer correctly states that liquid damage is excluded and matches the reference answer"
+    }
+  },
+  "a8619d4bdb00120adae8d6b294574f4c6040eabdb8dcb1c6def6dab88b272964": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about warranty expiry are not in context"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty information but not about warranty expiry"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "claims about warranty expiry are not in context"
+    }
+  },
+  "e176fa99e5fe2b097feebec6066b9f1b8960ae8a72c52d9c1ff14778f642617b": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported by context but sample policy is noted"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer aligns with reference answer while respecting context"
+    }
+  },
+  "3c4ddfcd6859b54a5091f5c845e98d1fa06a59a4e4da7f69c7ddcaba0253dfb6": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "Claims about warranty expiry and exclusions are not in the reference answer and context is fictional"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "The answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "The context contains fictional documents and does not provide relevant information about warranty claims"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "The answer includes information not aligned with the reference answer and context"
+    }
+  },
+  "00fcd5b236f87b40e5a43d6fbda7bb1d2d073446065039615d8c460f344debfc": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about sample documents are invented"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "addresses the customer's question directly"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty information"
+    },
+    "answer_correctness": {
+      "score": 3,
+      "reason": "correct about warranty period but not about exclusions and eligibility criteria"
+    }
+  },
+  "e74fd7989bac3db3d140d750edfd244f9f54e8e1b1ce483a1f20f6989193a9df": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about warranty beginning are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "answer addresses the customer's question about warranty start date"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty information, but not about warranty start date"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "reference answer is more correct than generated answer"
+    }
+  },
+  "c4e1e9790f1847684699d0fbb78d05cab10160ec99ad101519336a625846169d": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about exclusions and repair/replacement are not in the context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "the answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains the warranty coverage information but not exclusions and repair/replacement details"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "the answer includes information not in the context and does not match the reference answer"
+    }
+  },
+  "05fdc71e7f49477c46c9e6481bb8d8f2cb7a01105686287fb9fae0e8b8ee1275": {
+    "faithfulness": {
+      "score": 1,
+      "reason": "Claims about sample documents contradict official policy"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "Directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "Includes relevant warranty coverage information but not specific to manufacturing defects"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "Incorrectly states warranty does not cover manufacturing defects, contradicts reference answer"
+    }
+  },
+  "9893c25b42c7aa6384e739b3a3bbea2f04343b6cc8ca35b82c175761e7f052d0": {
+    "faithfulness": {
+      "score": 1,
+      "reason": "Generated answer does not directly mention the proof of purchase and product serial number required for warranty service."
+    },
+    "answer_relevance": {
+      "score": 2,
+      "reason": "The answer is somewhat relevant but does not directly address the specific question about proof of purchase and product serial number."
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "The context contains relevant information about proof of purchase and product serial number, but the specific answer is not directly provided."
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "The answer is partially correct but does not directly state the required proof of purchase and product serial number, which is the main point of the question."
+    }
+  },
+  "b2bf6312a11d7a009e233215ef8410a6c2981e26f5a500e1f0d506e8060a3bcf": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported by context but sample data is noted"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer agrees with reference answer while respecting the retrieved context"
+    }
+  },
+  "6d2c2ea07746aa2ea11b36d30c97ad918d85367bd900b29db818458ed1d94c8e": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported by context but sample data is noted"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains the relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer aligns with reference answer while respecting the retrieved context"
+    }
+  },
+  "161ae692333637cd97e31678cbf967049741ea18c3606c1435b6a6f2a8b9b5d6": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported by context but sample policy is noted"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant exclusions but is fictional"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer aligns with reference answer while noting the sample nature of the context"
+    }
+  },
+  "a720b8b0a26154e25049e7cc140012cb8dd412c425ab96c64e4d456f8081bf51": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims about sample documents are correct, but do not contradict the reference answer"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "the answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains information about unauthorized repairs exclusion, but is from a sample document"
+    },
+    "answer_correctness": {
+      "score": 3,
+      "reason": "the answer correctly states unauthorized repairs are not covered, but does not match the reference answer exactly"
+    }
+  },
+  "b2deac62fd5be66b36f053fa1285f79fc0665392a693766cd5baf7045dafea90": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about sample documents are invented"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "answer directly addresses the question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty information"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "answer does not match reference answer exactly"
+    }
+  },
+  "9c71ad89a4e94fe7bdb6b7ec65d9fb93220f57433eb42fc49571a8dae19ea25e": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported by context but some are fictional"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer agrees with reference answer while respecting the retrieved context"
+    }
+  },
+  "2342243ab074a64293ab2a1c98a53288ae5272e3bb2a2606a27264ede8b3d189": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims about warranty expiry are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "answer includes unsupported warranty expiry information"
+    }
+  },
+  "be08d9944cd433ced3952b137b35a1fb01765c4e9f3d892340617697f37c6eb4": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims about warranty terms and applicable law are not directly supported by the context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "the answer directly addresses the customer's question about the warranty expiry date calculation"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "the context contains multiple warranty policies but does not provide specific information about the calculation method"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "the reference answer is more accurate in explaining the calculation method, which is not directly supported by the context"
+    }
+  },
+  "6ddcc6576966dc6b68b309da96d3076a988bb105023f211c8727364de8cb0096": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about holidays are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "answer directly addresses the question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty information"
+    },
+    "answer_correctness": {
+      "score": 3,
+      "reason": "answer contains additional information not in reference answer"
+    }
+  },
+  "dec011d116c892bf67831d23c24b3001ea5355bbee69da0fd508f3e50d814269": {
+    "faithfulness": {
+      "score": 1,
+      "reason": "Claims about warranty start date are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 2,
+      "reason": "Partially addresses the question but does not provide a specific start date"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "Context contains relevant warranty information but does not specify the start date"
+    },
+    "answer_correctness": {
+      "score": 1,
+      "reason": "Does not match the reference answer"
+    }
+  },
+  "00d3681685ff94442be93ab51ebaa134d6fea48e3f12f91d28e233a085a79d26": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "Claims about exclusions are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "Answer directly addresses the question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "Context contains relevant warranty information but not specific to the question"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "Answer includes irrelevant information about sample documents"
+    }
+  },
+  "f920fcf7cdee0416d6103dc32506ed94e78164570826f6888fdf985801eaff04": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about sample documents are invented"
+    },
+    "answer_relevance": {
+      "score": 3,
+      "reason": "partially addresses the question but includes irrelevant information"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "correctly states that manufacturing defects are covered but includes irrelevant information"
+    }
+  },
+  "050df4b88359ae8cf718a619e4b62d24e8457d29af64f16d1cc5039bdc92196e": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about fictional documents are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "answer directly addresses the question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty coverage information"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "answer includes additional information not matching the reference answer"
+    }
+  },
+  "ed877166a3015f1a8ef21a3838319d4c2320765b2ced29362858c9c29bdab026": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims about fictional documents are correct but not supported by context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "answer directly addresses the question"
+    },
+    "context_relevance": {
+      "score": 2,
+      "reason": "context contains fictional documents not relevant to the question"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "answer does not match the reference answer exactly"
+    }
+  },
+  "26310cf557a1656a689276e1e4eac6e012a15298726a1d160c135f5151153009": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims about sample documents are correct, but not invented"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant exclusions information, but not all sources provide it"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer agrees with the reference answer while respecting the retrieved context"
+    }
+  },
+  "7b18939b63fc4d6589ea06718db4b4420e5b1aef7ff0abac9bd170bd8481955a": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported by context but sample policy is noted"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant exclusions but is fictional"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer agrees with reference answer while respecting the retrieved context"
+    }
+  },
+  "b934249d06a32e7e6ecb26ca36bccb894f04715e1e28f563879a1e8d1bddce32": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "Claims are supported but not all context is used"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "Directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "Context contains relevant exclusions information but not all sources are used"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "Answer aligns with reference answer while respecting the retrieved context"
+    }
+  },
+  "28148bafc9c9d334a41a733c36b2c660e2644a6d3f8346bb2ffcf07243fe9f75": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about warranty expiry are not in context"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answers directly address the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty information but not about warranty expiry"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "claims about warranty expiry are not in context"
+    }
+  },
+  "ee5c6728d637a898041cfb293fbbb90c991c43e6877ece878fc51c3d63e6021f": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported by context but some are from fictional documents"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information but some are from fictional documents"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer agrees with reference answer while respecting the retrieved context"
+    }
+  },
+  "a39e3d2339840e74de2055b3153804a9be8b2f7aa79eabf9844e3b80bb6b7735": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about warranty period and exclusions are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 3,
+      "reason": "partially addresses the question but does not fully answer"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "correctly states the general policy but does not match the reference answer exactly"
+    }
+  },
+  "ab01c27275f9dcc4ee6e2d76819796032e1f723b80ddfd5beccdbaa186c7e608": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims about anniversary are not directly supported by the context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "addresses the customer's question about warranty expiry calculation"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty information but does not explicitly state the calculation method"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "the reference answer provides a different calculation method that is not contradicted but not directly supported by the context"
+    }
+  },
+  "482b79df3890daf17a680006ffc76ecc9ce98aaf64250bef45fb33aa8759578f": {
+    "faithfulness": {
+      "score": 1,
+      "reason": "Claims about sample policy are unsupported"
+    },
+    "answer_relevance": {
+      "score": 3,
+      "reason": "Partially addresses the question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "Context contains relevant warranty information"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "Correct about warranty period but not about sample policy"
+    }
+  },
+  "886bb3a0b3e641342b78e7b564cdbef32c88e4926f11542dd21d1889857ef61b": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about warranty coverage and exclusions are not supported by the context"
+    },
+    "answer_relevance": {
+      "score": 3,
+      "reason": "the answer addresses the customer's question about warranty start date"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty information, though fictional"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "the reference answer is more concise and does not mention exclusions and exclusions"
+    }
+  },
+  "ab0e77344868de439df0e8222dac0474979ca6eaa925482985f7ea35cf426c71": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "Claims about sample documents are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "Answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "Context contains relevant exclusions and warranty coverage information"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "Answer includes information not aligned with the reference answer"
+    }
+  },
+  "064de0925f08d912dcc264885a6f64a693ca162d6643b758e3883269592f8a62": {
+    "faithfulness": {
+      "score": 1,
+      "reason": "Claims about sample documents are invented"
+    },
+    "answer_relevance": {
+      "score": 3,
+      "reason": "Partially addresses the question but with irrelevant information"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "Context contains relevant warranty information but is from sample documents"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "Correct about warranty coverage but irrelevant context provided"
+    }
+  },
+  "b30fefbd23a3cbed874c7ec4b3cff98aa3fd03f8908b5d7b123493a2daf22d81": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims about warranty expiry are not in the context"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "the answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains warranty coverage and proof required, but not warranty expiry details"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "the answer includes warranty expiry details not in the context and contradicts the reference answer"
+    }
+  },
+  "c21c0f04e59063484884d7d06d7182077b319995d5aa03371702adeddb5be1ac": {
+    "faithfulness": {
+      "score": 1,
+      "reason": "Generated answer does not directly address the customer's question and contains contradictory information with the reference answer."
+    },
+    "answer_relevance": {
+      "score": 1,
+      "reason": "The generated answer does not directly address the customer's question about whether a product serial number is needed for a warranty claim."
+    },
+    "context_relevance": {
+      "score": 1,
+      "reason": "The retrieved context does not contain relevant information to directly answer the customer's question about warranty claim requirements."
+    },
+    "answer_correctness": {
+      "score": 1,
+      "reason": "The generated answer is incorrect as it contradicts the reference answer and does not accurately reflect the policy regarding the product serial number requirement for warranty claims."
+    }
+  },
+  "53edcf440d395434f3af5a622e0c5ca700bdba5684eb3e0264f963dacdf70ca6": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims about sample documents are correct, but not invented"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "the answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant exclusions information, but not specific to the customer's question"
+    },
+    "answer_correctness": {
+      "score": 3,
+      "reason": "the answer correctly states that accidental damage is excluded, but the reference answer is more specific"
+    }
+  },
+  "b304209ab9e1aeb8b68f3182a8efbe9867125c34308f036e5fbc975345114739": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims about repair or replacement are not directly related to the exclusions for liquid damage"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "the answer directly addresses the customer's question about liquid damage"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "the context contains the exclusions for liquid damage but not the specific answer to the customer's question"
+    },
+    "answer_correctness": {
+      "score": 3,
+      "reason": "the reference answer is more specific and correct, but the generated answer is not entirely incorrect"
+    }
+  },
+  "0eecf3b5a468409b1b0e5dd0f0fd768dfdcc1a187e4916e781a188df91b74386": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported by context but sample data is noted"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains exclusions related to unauthorized repairs"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer aligns with reference answer while noting the sample nature of the context"
+    }
+  },
+  "5498d6ca2b5ba0fac2bbd073a9819e31de0cd5953e8b5ac582f9270395db684b": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "claims about warranty terms are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "answer directly addresses the customer's question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains useful evidence for answering the question"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "claims about warranty terms are not supported by context"
+    }
+  },
+  "10c7b02159474c70243e438edb43e0379a825cdadfc8603d51b1f5d3d1c52594": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims are supported by context but some are fictional"
+    },
+    "answer_relevance": {
+      "score": 5,
+      "reason": "answer directly addresses the question"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 4,
+      "reason": "answer agrees with reference answer while respecting the retrieved context"
+    }
+  },
+  "45073a0f99617b4ca6ac8d326c6dfbc7ce94fb4a708f4a6d0d6599f0de1bef29": {
+    "faithfulness": {
+      "score": 2,
+      "reason": "Claims about warranty expiry are not supported by context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "Answer addresses the customer's question directly"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "Context contains relevant warranty policy information"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "Answer does not match the reference answer exactly"
+    }
+  },
+  "e2cd377ae729c2b6df6881ba5dc44b16f70c52ce946baa5744ccbdc39442d135": {
+    "faithfulness": {
+      "score": 3,
+      "reason": "claims about warranty expiry date are not directly supported by the context"
+    },
+    "answer_relevance": {
+      "score": 4,
+      "reason": "the answer directly addresses the customer's question about warranty expiry calculation"
+    },
+    "context_relevance": {
+      "score": 3,
+      "reason": "context contains relevant warranty policy information but does not explicitly state the calculation method"
+    },
+    "answer_correctness": {
+      "score": 2,
+      "reason": "the reference answer is more accurate about the calculation method"
+    }
+  }
+}

@@ -1,12 +1,18 @@
-# app\services\mock_courier.py
+
+# app/services/mock_courier.py
+
 import asyncio
-from datetime import UTC
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
 from app.db.session import SessionLocal
 from app.models.shipment import Shipment
 from app.models.shipment_event import ShipmentEvent
+from app.services.email_service import (
+    build_order_email_items,
+    send_order_delivered_email_safe,
+)
 
 COURIER_STEPS = [
     (
@@ -33,7 +39,9 @@ COURIER_STEPS = [
 
 
 async def simulate_delivery(shipment_id: int):
-    for status, description, location in COURIER_STEPS:
+    expected_status = "not_shipped"
+
+    for new_status, description, location in COURIER_STEPS:
         await asyncio.sleep(15)
 
         db: Session = SessionLocal()
@@ -46,34 +54,57 @@ async def simulate_delivery(shipment_id: int):
                 .first()
             )
 
-            if not shipment or shipment.shipment_status != "not_shipped":
+            # Stop if the shipment was removed or manually changed.
+            if not shipment or shipment.shipment_status != expected_status:
                 return
 
-            shipment.shipment_status = status
+            now = datetime.now(UTC)
 
-            if status == "delivered":
+            shipment.shipment_status = new_status
+
+            if new_status in {
+                "shipped",
+                "in_transit",
+                "out_for_delivery",
+            }:
+                shipment.order.order_status = "shipped"
+
+            if new_status == "shipped":
+                shipment.shipped_at = now
+
+            if new_status == "delivered":
+                shipment.delivered_at = now
                 shipment.order.order_status = "delivered"
-
-            if status == "shipped" and not shipment.shipped_at:
-                from datetime import datetime
-
-                shipment.shipped_at = datetime.now(UTC)
-
-            if status == "delivered":
-                from datetime import datetime
-
-                shipment.delivered_at = datetime.now(UTC)
 
             db.add(
                 ShipmentEvent(
                     shipment_id=shipment_id,
-                    status=status,
+                    status=new_status,
                     description=description,
                     location=location,
                 )
             )
 
             db.commit()
+
+            if new_status == "delivered":
+                order = shipment.order
+                customer = order.customer if order else None
+                to_email = getattr(customer, "email", None)
+                if to_email:
+                    delivered_items = build_order_email_items(order.items)
+                    await asyncio.to_thread(
+                        send_order_delivered_email_safe,
+                        to_email=to_email,
+                        customer_name=getattr(customer, "full_name", None),
+                        order_number=order.order_number,
+                        items=delivered_items,
+                        tracking_number=shipment.tracking_number,
+                        delivered_at=shipment.delivered_at,
+                    )
+
+            # The next step must follow the status just committed.
+            expected_status = new_status
 
         except Exception:
             db.rollback()

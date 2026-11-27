@@ -1,9 +1,10 @@
 # app/api/routes/customer_routes.py
 import json
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.dependencies import get_current_customer
@@ -15,16 +16,82 @@ from app.models import (
     Order,
     OrderItem,
     Product,
+    ProductReview,
     Refund,
     ReturnItem,
     ReturnRequest,
+    Shipment,
 )
 from app.models.shipment_event import ShipmentEvent
 from app.schemas.order import OrderCreate
+from app.schemas.payment import SimulatedPaymentRequest
 from app.schemas.return_request import ReturnRequestCreate
+from app.schemas.review import ProductReviewUpsert
+from app.services.email_service import (
+    build_order_email_items,
+    send_order_confirmation_email_safe,
+)
+from app.services.review_service import (
+    customer_has_purchased_product,
+    ensure_review_table,
+    get_customer_reviews_list,
+    get_rating_summaries,
+)
 
 router = APIRouter(prefix="/customer", tags=["Customer"])
 
+
+def create_simulated_shipment(db: Session, order: Order) -> Shipment:
+    """Create a test shipment and its initial tracking event."""
+
+    now = datetime.now(UTC)
+
+    shipment = Shipment(
+        order_id=order.id,
+        courier_name="SIMULATED COURIER",
+        tracking_number=f"SIM-{order.order_number}",
+        estimated_delivery=now + timedelta(days=3),
+        shipment_status="not_shipped",
+    )
+
+    db.add(shipment)
+    db.flush()
+
+    db.add(
+        ShipmentEvent(
+            shipment_id=shipment.id,
+            status="not_shipped",
+            description="Order confirmed. Awaiting seller dispatch.",
+            location="Seller Warehouse",
+        )
+    )
+
+    return shipment
+
+
+def _schedule_order_confirmation_email(
+    background_tasks: BackgroundTasks,
+    customer: Customer,
+    order: Order,
+    items: list[dict],
+    tracking_number: str | None = None,
+) -> None:
+    """Queue an order confirmation email when a purchase is confirmed."""
+    to_email = getattr(customer, "email", None)
+    if not to_email:
+        return
+
+    background_tasks.add_task(
+        send_order_confirmation_email_safe,
+        to_email=to_email,
+        customer_name=getattr(customer, "full_name", None),
+        order_number=order.order_number,
+        total_amount=str(order.total_amount),
+        payment_method=order.payment_method,
+        payment_status=order.payment_status,
+        items=items,
+        tracking_number=tracking_number,
+    )
 
 # ---------------------------------------------------------
 # 1. CUSTOMER PROFILE
@@ -82,6 +149,7 @@ def get_customer_orders(
                 "order_number": order.order_number,
                 "order_status": order.order_status,
                 "payment_status": order.payment_status,
+                "payment_method": order.payment_method,
                 "total_amount": order.total_amount,
                 "created_at": order.created_at,
                 "updated_at": order.updated_at,
@@ -216,6 +284,7 @@ def get_customer_activity(
 @router.post("/orders", status_code=status.HTTP_201_CREATED)
 def create_customer_order(
     order_data: OrderCreate,
+    background_tasks: BackgroundTasks,
     current_customer: Customer = Depends(get_current_customer),
     db: Session = Depends(get_db),
 ):
@@ -275,6 +344,7 @@ def create_customer_order(
             order_number=f"ORD-{uuid4().hex[:12].upper()}",
             customer_id=current_customer.id,
             total_amount=total_amount,
+            payment_method=order_data.payment_method,
         )
 
         db.add(order)
@@ -309,9 +379,26 @@ def create_customer_order(
                 }
             )
 
-        # Commit order, order items and stock changes together.
+        # Create a shipment immediately for COD orders.
+        shipment = None
+
+        if order.payment_method == "cod":
+            shipment = create_simulated_shipment(db, order)
+
+        # Commit order, items, inventory and shipment together.
         db.commit()
         db.refresh(order)
+
+        # Send confirmation email for COD orders after the transaction succeeds.
+        # Shipment status advances only when the administrator updates it.
+        if shipment:
+            _schedule_order_confirmation_email(
+                background_tasks=background_tasks,
+                customer=current_customer,
+                order=order,
+                items=response_items,
+                tracking_number=shipment.tracking_number,
+            )
 
         return {
             "message": "Order placed successfully.",
@@ -319,8 +406,164 @@ def create_customer_order(
             "order_number": order.order_number,
             "order_status": order.order_status,
             "payment_status": order.payment_status,
+            "payment_method": order.payment_method,
             "total_amount": order.total_amount,
             "products": response_items,
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+
+@router.post("/orders/{order_id}/simulate-payment")
+def simulate_customer_payment(
+    order_id: int,
+    payment_data: SimulatedPaymentRequest,
+    background_tasks: BackgroundTasks,
+    current_customer: Customer = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+):
+    try:
+        order = (
+            db.query(Order)
+            .filter(
+                Order.id == order_id,
+                Order.customer_id == current_customer.id,
+            )
+            .with_for_update()
+            .first()
+        )
+
+        if order is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Order not found.",
+            )
+
+        if order.payment_method != "simulated_online":
+            raise HTTPException(
+                status_code=409,
+                detail="Payment simulation is only available for simulated online orders.",
+            )
+
+        if order.payment_status != "pending" or order.order_status != "processing":
+            raise HTTPException(
+                status_code=409,
+                detail="This order is no longer awaiting payment.",
+            )
+
+        # SIMULATED PAYMENT SUCCESS
+        if payment_data.outcome == "success":
+            existing_shipment = (
+                db.query(Shipment)
+                .filter(Shipment.order_id == order.id)
+                .first()
+            )
+
+            if existing_shipment:
+                raise HTTPException(
+                    status_code=409,
+                    detail="A shipment already exists for this order.",
+                )
+
+            order.payment_status = "paid"
+
+            shipment = create_simulated_shipment(db, order)
+
+            db.commit()
+            db.refresh(order)
+
+            email_items = build_order_email_items(order.items)
+
+            _schedule_order_confirmation_email(
+                background_tasks=background_tasks,
+                customer=current_customer,
+                order=order,
+                items=email_items,
+                tracking_number=shipment.tracking_number,
+            )
+
+            return {
+                "message": "Simulated payment successful. Order confirmed.",
+                "payment_result": "success",
+                "order_id": order.id,
+                "order_number": order.order_number,
+                "order_status": order.order_status,
+                "payment_status": order.payment_status,
+                "payment_method": order.payment_method,
+                "total_amount": order.total_amount,
+                "tracking_number": shipment.tracking_number,
+                "shipment_status": shipment.shipment_status,
+            }
+
+        # SIMULATED PAYMENT FAILURE
+        order_items = (
+            db.query(OrderItem)
+            .filter(OrderItem.order_id == order.id)
+            .order_by(OrderItem.product_id)
+            .all()
+        )
+
+        if not order_items:
+            raise HTTPException(
+                status_code=409,
+                detail="No order items were found. Inventory cannot be restored.",
+            )
+
+        product_ids = sorted({item.product_id for item in order_items})
+
+        products = (
+            db.query(Product)
+            .filter(Product.product_id.in_(product_ids))
+            .order_by(Product.product_id)
+            .with_for_update()
+            .all()
+        )
+
+        products_by_id = {
+            product.product_id: product
+            for product in products
+        }
+
+        for item in order_items:
+            if item.product_id not in products_by_id:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        f"Cannot restore inventory: product "
+                        f"{item.product_id} was not found."
+                    ),
+                )
+
+        restored_items = []
+
+        for item in order_items:
+            product = products_by_id[item.product_id]
+            product.stock_quantity += item.quantity
+
+            restored_items.append(
+                {
+                    "product_id": product.product_id,
+                    "restored_quantity": item.quantity,
+                    "available_stock": product.stock_quantity,
+                }
+            )
+
+        order.payment_status = "failed"
+        order.order_status = "cancelled"
+
+        db.commit()
+        db.refresh(order)
+
+        return {
+            "message": "Simulated payment failed. Order cancelled and inventory restored.",
+            "payment_result": "failure",
+            "order_id": order.id,
+            "order_number": order.order_number,
+            "order_status": order.order_status,
+            "payment_status": order.payment_status,
+            "restored_products": restored_items,
         }
 
     except Exception:
@@ -732,6 +975,58 @@ def create_return_request(
 # 9. VIEW CUSTOMER RETURN REQUESTS
 # ---------------------------------------------------------
 
+
+@router.get("/returns")
+def get_customer_return_requests(
+    current_customer: Customer = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+):
+    return_requests = (
+        db.query(ReturnRequest)
+        .options(
+            joinedload(ReturnRequest.order),
+            joinedload(ReturnRequest.items).joinedload(ReturnItem.order_item),
+        )
+        .filter(ReturnRequest.customer_id == current_customer.id)
+        .order_by(ReturnRequest.created_at.desc())
+        .all()
+    )
+
+    return {
+        "total": len(return_requests),
+        "returns": [
+            {
+                "return_id": req.id,
+                "return_number": req.return_number,
+                "order_id": req.order_id,
+                "order_number": req.order.order_number if req.order else None,
+                "reason": req.reason,
+                "comments": req.comments,
+                "admin_note": req.admin_note,
+                "return_status": req.return_status,
+                "inspection_status": req.inspection_status,
+                "restocked_at": req.restocked_at,
+                "items": [
+                    {
+                        "order_item_id": item.order_item_id,
+                        "product_id": (
+                            item.order_item.product_id if item.order_item else None
+                        ),
+                        "product_name": (
+                            item.order_item.product_name if item.order_item else None
+                        ),
+                        "quantity": item.quantity,
+                    }
+                    for item in (req.items or [])
+                ],
+                "created_at": req.created_at,
+                "updated_at": req.updated_at,
+            }
+            for req in return_requests
+        ],
+    }
+
+
 # ---------------------------------------------------------
 # 10. VIEW SINGLE CUSTOMER RETURN REQUEST
 # ---------------------------------------------------------
@@ -805,3 +1100,106 @@ def get_customer_refunds(
             for item in refunds
         ],
     }
+
+
+# ---------------------------------------------------------
+# 12. CUSTOMER PRODUCT REVIEWS & RATINGS
+# ---------------------------------------------------------
+
+
+@router.get("/reviews")
+def get_my_reviews(
+    current_customer: Customer = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+):
+    reviews = get_customer_reviews_list(db, current_customer.id)
+    return {
+        "total": len(reviews),
+        "reviews": reviews,
+    }
+
+
+@router.put("/products/{product_id}/review")
+def upsert_product_review(
+    product_id: str,
+    payload: ProductReviewUpsert,
+    current_customer: Customer = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+):
+    normalized_id = product_id.strip().upper()
+
+    product = (
+        db.query(Product)
+        .filter(
+            Product.product_id == normalized_id,
+            Product.is_active.is_(True),
+        )
+        .first()
+    )
+
+    if product is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Product not found or currently unavailable.",
+        )
+
+    if not customer_has_purchased_product(db, current_customer.id, normalized_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only customers who have purchased this product can review or rate it.",
+        )
+
+    ensure_review_table(db)
+
+    try:
+        review = (
+            db.query(ProductReview)
+            .filter(
+                ProductReview.product_id == normalized_id,
+                ProductReview.customer_id == current_customer.id,
+            )
+            .with_for_update()
+            .first()
+        )
+
+        is_update = review is not None
+        if review is None:
+            review = ProductReview(
+                product_id=normalized_id,
+                customer_id=current_customer.id,
+                rating=payload.rating,
+                review_text=payload.review_text,
+            )
+            db.add(review)
+        else:
+            review.rating = payload.rating
+            review.review_text = payload.review_text
+
+        db.commit()
+        db.refresh(review)
+
+        avg_rating, review_count = get_rating_summaries(db, [normalized_id]).get(
+            normalized_id, (float(review.rating), 1)
+        )
+
+        return {
+            "message": (
+                "Review updated successfully."
+                if is_update
+                else "Review submitted successfully."
+            ),
+            "updated": is_update,
+            "review": {
+                "review_id": review.id,
+                "product_id": review.product_id,
+                "rating": review.rating,
+                "review_text": review.review_text,
+                "created_at": review.created_at,
+                "updated_at": review.updated_at,
+            },
+            "average_rating": avg_rating,
+            "review_count": review_count,
+        }
+    except Exception:
+        db.rollback()
+        raise

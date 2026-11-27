@@ -1,7 +1,7 @@
 #app/schemas/order.py
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-
+from typing import Literal
 
 class OrderItemCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -20,7 +20,8 @@ class OrderItemCreate(BaseModel):
 
 class OrderCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
+    payment_method: Literal["cod", "simulated_online"] = "cod"
+    
     items: list[OrderItemCreate] = Field(min_length=1, max_length=50)
 
     @model_validator(mode="after")

@@ -13,9 +13,16 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str
 
-    OLLAMA_BASE_URL: str = "http://localhost:11434"
-    OLLAMA_CHAT_MODEL: str = "qwen2.5:1.5b"
-    OLLAMA_EMBEDDING_MODEL: str = "nomic-embed-text"
+    # Primary chat LLM (Groq) and embeddings + backup chat (Gemini)
+    GROQ_API_KEY: str = ""
+    GROQ_CHAT_MODEL: str = "openai/gpt-oss-20b"
+    GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
+
+    GEMINI_API_KEY: str = ""
+    GEMINI_CHAT_MODEL: str = "gemini-flash-lite-latest"
+    GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
+    GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta"
+    EMBEDDING_DIMENSIONS: int = 768
 
     UPLOAD_DIR: str = "storage/uploads"
     MAX_UPLOAD_SIZE_MB: int = 20

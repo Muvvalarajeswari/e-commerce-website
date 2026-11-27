@@ -137,6 +137,8 @@ class ProductResponse(BaseModel):
     price: Decimal
     stock_quantity: int
     is_active: bool
+    average_rating: float | None = None
+    review_count: int = 0
     created_at: datetime
     updated_at: datetime
 

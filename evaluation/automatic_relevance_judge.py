@@ -3,18 +3,17 @@ import hashlib
 import json
 from pathlib import Path
 
-import ollama
 from sqlalchemy import func, or_, select
 
 from app.config import settings
+from app.llm.client import generate_answer
 from app.models import Document, DocumentChunk, DocumentVersion
-
 
 # ============================================================
 # CONFIGURATION
 # ============================================================
 
-JUDGE_MODEL = "qwen2.5:3b"
+JUDGE_MODEL = settings.GROQ_CHAT_MODEL
 
 # v4 prevents reuse of old v3 judgments.
 JUDGE_VERSION = "v4"
@@ -417,7 +416,7 @@ The evidence must be copied from the document chunk.
 
 
 # ============================================================
-# AUTOMATIC RELEVANCE JUDGMENT USING OLLAMA
+# AUTOMATIC RELEVANCE JUDGMENT USING LLM (GROQ / GEMINI)
 # ============================================================
 
 def judge_chunk(
@@ -428,16 +427,11 @@ def judge_chunk(
     """
     Evaluate whether a document chunk helps answer a question.
 
-    Uses Qwen 2.5 3B through Ollama.
+    Uses the configured Groq/Gemini LLM client.
 
     Requires verifiable evidence for relevant judgments.
     Retries once if JSON or evidence validation fails.
     """
-
-    if client is None:
-        client = ollama.Client(
-            host=settings.OLLAMA_BASE_URL
-        )
 
     last_error = None
 
@@ -449,21 +443,10 @@ def judge_chunk(
             retry_error=last_error,
         )
 
-        response = client.chat(
-            model=JUDGE_MODEL,
-            messages=[
-                {
-                    "role": "user",
-                    "content": user_prompt,
-                }
-            ],
-            format="json",
-            options={
-                "temperature": 0,
-            },
+        response_text = generate_answer(
+            prompt=user_prompt,
+            system_prompt="You are a strict relevance judge. Return valid JSON only.",
         )
-
-        response_text = response.message.content.strip()
 
         try:
             return parse_judgment(
@@ -511,10 +494,6 @@ def judge_all_chunks(
     """
 
     cache = load_cache()
-
-    client = ollama.Client(
-        host=settings.OLLAMA_BASE_URL
-    )
 
     judgments = {}
     unique_chunks = {}
@@ -592,12 +571,11 @@ def judge_all_chunks(
 
         if judgment is None:
 
-            print("Judgment source: QWEN")
+            print(f"Judgment source: {JUDGE_MODEL}")
 
             judgment = judge_chunk(
                 question=question,
                 chunk_content=chunk["content"],
-                client=client,
             )
 
             cache[cache_key] = judgment

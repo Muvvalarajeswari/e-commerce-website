@@ -4,7 +4,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.llm.ollama_client import generate_embedding
+from app.llm.client import generate_embedding
 from app.models import Document, DocumentChunk, DocumentVersion
 
 

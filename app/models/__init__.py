@@ -7,6 +7,7 @@ from app.models.document import Document, DocumentChunk, DocumentVersion
 from app.models.order import Order, OrderItem
 from app.models.product import Product
 from app.models.return_request import Refund, ReturnItem, ReturnRequest
+from app.models.review import ProductReview
 from app.models.shipment import Shipment
 from app.models.shipment_event import ShipmentEvent
 
@@ -25,6 +26,7 @@ __all__ = [
     "PasswordResetOTP",
     "PendingRegistration",
     "Product",
+    "ProductReview",
     "Refund",
     "ReturnItem",
     "ReturnRequest",

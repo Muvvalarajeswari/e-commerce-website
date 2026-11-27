@@ -11,7 +11,7 @@ app = FastAPI(
     title=settings.APP_NAME,
     description=(
         "Backend API for an Indian e-commerce support chatbot "
-        "using local Ollama models and document-based retrieval."
+        "using Groq and Gemini models with document-based retrieval."
     ),
     version="0.1.0",
 )

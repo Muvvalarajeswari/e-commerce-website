@@ -27,12 +27,16 @@ from app.models import (
     ReturnRequest,
     Shipment,
 )
+from app.models.shipment_event import ShipmentEvent
 from app.schemas.auth import TokenResponse
 from app.schemas.shipment import (
     ShipmentCreate,
     ShipmentStatusUpdate,
 )
-from app.services.mock_courier import simulate_delivery
+from app.services.email_service import (
+    build_order_email_items,
+    send_order_delivered_email_safe,
+)
 
 router = APIRouter(prefix="/admin", tags=["Administrator"])
 
@@ -180,6 +184,7 @@ def list_all_orders(
                 "order_number": order.order_number,
                 "order_status": order.order_status,
                 "payment_status": order.payment_status,
+                "payment_method": order.payment_method,
                 "total_amount": order.total_amount,
                 "created_at": order.created_at,
                 "updated_at": order.updated_at,
@@ -201,6 +206,7 @@ def list_all_orders(
                 ],
                 "shipment": (
                     {
+                        "id": order.shipment.id,
                         "courier_name": order.shipment.courier_name,
                         "tracking_number": order.shipment.tracking_number,
                         "shipment_status": order.shipment.shipment_status,
@@ -322,7 +328,6 @@ def list_activity(
 def create_shipment(
     order_id: int,
     shipment_data: ShipmentCreate,
-    background_tasks: BackgroundTasks,
     _: str = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
@@ -366,14 +371,17 @@ def create_shipment(
         )
 
         db.add(shipment)
+        db.flush()
+        db.add(
+            ShipmentEvent(
+                shipment_id=shipment.id,
+                status="not_shipped",
+                description="Shipment created. Awaiting seller dispatch.",
+                location="Seller Warehouse",
+            )
+        )
         db.commit()
         db.refresh(shipment)
-
-        # Start mock courier after the response is prepared.
-        background_tasks.add_task(
-            simulate_delivery,
-            shipment.id,
-        )
 
         return {
             "message": "Shipment created successfully.",
@@ -390,6 +398,7 @@ def create_shipment(
         raise
 
 
+
 # ---------------------------------------------------------
 # 7. UPDATE SHIPMENT STATUS
 # ---------------------------------------------------------
@@ -399,6 +408,7 @@ def create_shipment(
 def update_shipment_status(
     shipment_id: int,
     status_data: ShipmentStatusUpdate,
+    background_tasks: BackgroundTasks,
     _: str = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
@@ -435,7 +445,7 @@ def update_shipment_status(
         allowed_transitions = {
             "not_shipped": {"shipped"},
             "shipped": {"in_transit", "returned"},
-            "in_transit": {"out_for_delivery", "returned"},
+            "in_transit": {"out_for_delivery", "delivered", "returned"},
             "out_for_delivery": {"delivered", "returned"},
             "delivered": set(),
             "returned": set(),
@@ -468,8 +478,43 @@ def update_shipment_status(
         elif new_status == "returned":
             order.order_status = "returned"
 
+        event_details = {
+            "shipped": ("Package shipped by seller.", "Seller Warehouse"),
+            "in_transit": ("Package is in transit.", "Regional Sorting Center"),
+            "out_for_delivery": ("Package is out for delivery.", "Destination City"),
+            "delivered": ("Package delivered successfully.", "Customer Address"),
+            "returned": ("Package marked as returned.", "Return Facility"),
+        }
+        description, location = event_details.get(
+            new_status,
+            (f"Shipment status updated to {new_status}.", None),
+        )
+        db.add(
+            ShipmentEvent(
+                shipment_id=shipment.id,
+                status=new_status,
+                description=description,
+                location=location,
+            )
+        )
+
         db.commit()
         db.refresh(shipment)
+
+        if new_status == "delivered":
+            customer = order.customer
+            to_email = getattr(customer, "email", None)
+            if to_email:
+                delivered_items = build_order_email_items(order.items)
+                background_tasks.add_task(
+                    send_order_delivered_email_safe,
+                    to_email=to_email,
+                    customer_name=getattr(customer, "full_name", None),
+                    order_number=order.order_number,
+                    items=delivered_items,
+                    tracking_number=shipment.tracking_number,
+                    delivered_at=shipment.delivered_at,
+                )
 
         return {
             "message": "Shipment status updated successfully.",
@@ -484,6 +529,7 @@ def update_shipment_status(
     except Exception:
         db.rollback()
         raise
+
 
 
 # ---------------------------------------------------------
@@ -575,6 +621,8 @@ def list_return_requests(
                 "comments": item.comments,
                 "admin_note": item.admin_note,
                 "return_status": item.return_status,
+                "inspection_status": item.inspection_status,
+                "restocked_at": item.restocked_at,
                 "created_at": item.created_at,
                 "updated_at": item.updated_at,
             }
@@ -635,6 +683,7 @@ def approve_return_request(
     except Exception:
         db.rollback()
         raise
+
 
 
 # ---------------------------------------------------------
@@ -700,6 +749,7 @@ def reject_return_request(
         raise
 
 
+
 # ---------------------------------------------------------
 # 12. COMPLETE RETURN REQUEST
 # ---------------------------------------------------------
@@ -747,6 +797,7 @@ def complete_return_request(
     except Exception:
         db.rollback()
         raise
+
 
 
 # ---------------------------------------------------------
@@ -890,6 +941,7 @@ def create_return_refund(
         raise
 
 
+
 # ---------------------------------------------------------
 # 14. MARK REFUND AS PROCESSED
 # ---------------------------------------------------------
@@ -959,6 +1011,7 @@ def process_refund(
         raise
 
 
+
 # ---------------------------------------------------------
 # 15. MARK REFUND AS FAILED
 # ---------------------------------------------------------
@@ -1010,6 +1063,7 @@ def fail_refund(
     except Exception:
         db.rollback()
         raise
+
 
 
 # ---------------------------------------------------------
@@ -1136,3 +1190,62 @@ def inspect_return(
     except Exception:
         db.rollback()
         raise
+
+
+# ---------------------------------------------------------
+# 17. LIST ALL REFUNDS
+# ---------------------------------------------------------
+
+
+@router.get("/refunds")
+def list_all_refunds(
+    limit: int = 50,
+    offset: int = 0,
+    _: str = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    if not 1 <= limit <= 100 or offset < 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Use limit between 1 and 100 and a non-negative offset.",
+        )
+
+    rows = (
+        db.query(Refund, Order, Customer, ReturnRequest)
+        .join(Order, Refund.order_id == Order.id)
+        .join(Customer, Refund.customer_id == Customer.id)
+        .join(ReturnRequest, Refund.return_id == ReturnRequest.id)
+        .order_by(Refund.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+    total = db.query(Refund).count()
+
+    return {
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "refunds": [
+            {
+                "refund_id": refund.id,
+                "refund_number": refund.refund_number,
+                "return_id": refund.return_id,
+                "return_number": return_request.return_number,
+                "order_id": refund.order_id,
+                "order_number": order.order_number,
+                "customer_id": refund.customer_id,
+                "customer_email": customer.email,
+                "customer_name": customer.full_name,
+                "refund_amount": str(refund.refund_amount),
+                "refund_status": refund.refund_status,
+                "payment_reference": refund.payment_reference,
+                "admin_note": refund.admin_note,
+                "created_at": refund.created_at,
+                "updated_at": refund.updated_at,
+            }
+            for refund, order, customer, return_request in rows
+        ],
+    }
+

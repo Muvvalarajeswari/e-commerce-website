@@ -1,6 +1,6 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
-from app.models import Order
+from app.models import Order, Refund, ReturnItem, ReturnRequest
 
 
 def _format_datetime(value):
@@ -8,7 +8,11 @@ def _format_datetime(value):
     return value.isoformat() if value else None
 
 
-def _format_order(order: Order) -> dict:
+def _format_order(
+    order: Order,
+    returns_by_order: dict[int, list[dict]] | None = None,
+    refunds_by_order: dict[int, list[dict]] | None = None,
+) -> dict:
     """Convert an Order database record into a dictionary."""
 
     shipment = order.shipment
@@ -42,7 +46,76 @@ def _format_order(order: Order) -> dict:
             if shipment
             else None
         ),
+        "returns": (returns_by_order or {}).get(order.id, []),
+        "refunds": (refunds_by_order or {}).get(order.id, []),
     }
+
+
+def _load_returns_and_refunds(
+    db: Session,
+    order_ids: list[int],
+) -> tuple[dict[int, list[dict]], dict[int, list[dict]]]:
+    """Load return requests and refunds grouped by order_id."""
+    if not order_ids:
+        return {}, {}
+
+    return_requests = (
+        db.query(ReturnRequest)
+        .options(joinedload(ReturnRequest.items).joinedload(ReturnItem.order_item))
+        .filter(ReturnRequest.order_id.in_(order_ids))
+        .order_by(ReturnRequest.created_at.desc())
+        .all()
+    )
+
+    returns_by_order: dict[int, list[dict]] = {}
+    for req in return_requests:
+        returns_by_order.setdefault(req.order_id, []).append(
+            {
+                "return_id": req.id,
+                "return_number": req.return_number,
+                "return_status": req.return_status,
+                "inspection_status": req.inspection_status,
+                "reason": req.reason,
+                "admin_note": req.admin_note,
+                "restocked_at": _format_datetime(req.restocked_at),
+                "created_at": _format_datetime(req.created_at),
+                "items": [
+                    {
+                        "product_id": (
+                            it.order_item.product_id if it.order_item else None
+                        ),
+                        "product_name": (
+                            it.order_item.product_name if it.order_item else None
+                        ),
+                        "quantity": it.quantity,
+                    }
+                    for it in (req.items or [])
+                ],
+            }
+        )
+
+    refunds = (
+        db.query(Refund)
+        .filter(Refund.order_id.in_(order_ids))
+        .order_by(Refund.created_at.desc())
+        .all()
+    )
+
+    refunds_by_order: dict[int, list[dict]] = {}
+    for rf in refunds:
+        refunds_by_order.setdefault(rf.order_id, []).append(
+            {
+                "refund_id": rf.id,
+                "refund_number": rf.refund_number,
+                "return_id": rf.return_id,
+                "refund_amount": str(rf.refund_amount),
+                "refund_status": rf.refund_status,
+                "payment_reference": rf.payment_reference,
+                "created_at": _format_datetime(rf.created_at),
+            }
+        )
+
+    return returns_by_order, refunds_by_order
 
 
 def get_customer_orders(
@@ -68,7 +141,14 @@ def get_customer_orders(
         .all()
     )
 
-    return [_format_order(order) for order in orders]
+    returns_by_order, refunds_by_order = _load_returns_and_refunds(
+        db,
+        [order.id for order in orders],
+    )
+
+    return [
+        _format_order(order, returns_by_order, refunds_by_order) for order in orders
+    ]
 
 
 def get_customer_order_by_number(
@@ -98,4 +178,6 @@ def get_customer_order_by_number(
     if order is None:
         return None
 
-    return _format_order(order)
+    returns_by_order, refunds_by_order = _load_returns_and_refunds(db, [order.id])
+
+    return _format_order(order, returns_by_order, refunds_by_order)

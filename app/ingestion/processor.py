@@ -10,7 +10,7 @@ from app.ingestion.parsers import extract_text
 from app.ingestion.versioning import (
     activate_version_and_supersede_conflicts,
 )
-from app.llm.ollama_client import generate_embedding
+from app.llm.client import generate_embedding
 from app.models import Document, DocumentChunk, DocumentVersion
 from app.utils.text_normalizer import normalize_text
 

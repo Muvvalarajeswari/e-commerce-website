@@ -3,13 +3,12 @@ from sqlalchemy.orm import sessionmaker
 
 from app.config import settings
 from app.evaluation.metrics import (
+    mean_reciprocal_rank,
     precision_at_k,
     recall_at_k,
-    mean_reciprocal_rank,
 )
-from app.llm.ollama_client import generate_embedding
+from app.llm.client import generate_embedding
 from app.retrieval.search import search_relevant_chunks
-
 
 # Connect to the backup inspection database only.
 inspection_url = settings.DATABASE_URL
