@@ -70,3 +70,19 @@ export function parseAnswerSampleWarning(answerText) {
     cleanAnswer: cleaned || answerText,
   };
 }
+
+/**
+ * Format a chat source entry (policy chunk or live database source) into a readable label.
+ */
+export function getSourceTitle(src, { includeVersion = false } = {}) {
+  if (!src || typeof src !== 'object') return 'Database Source';
+  if (src.document_title) {
+    return includeVersion && src.version_number != null
+      ? `${src.document_title} (v${src.version_number})`
+      : src.document_title;
+  }
+  if (src.document_id != null) return `Document #${src.document_id}`;
+  if (src.source_type === 'products') return 'Live Product Inventory';
+  if (src.source_type === 'customer_orders') return 'Live Customer Orders';
+  return src.source_type || 'Database Source';
+}

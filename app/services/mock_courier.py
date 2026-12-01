@@ -14,6 +14,8 @@ from app.services.email_service import (
     send_order_delivered_email_safe,
 )
 
+STEP_DELAY_SECONDS = 30
+
 COURIER_STEPS = [
     (
         "shipped",
@@ -42,7 +44,7 @@ async def simulate_delivery(shipment_id: int):
     expected_status = "not_shipped"
 
     for new_status, description, location in COURIER_STEPS:
-        await asyncio.sleep(15)
+        await asyncio.sleep(STEP_DELAY_SECONDS)
 
         db: Session = SessionLocal()
 
@@ -54,8 +56,12 @@ async def simulate_delivery(shipment_id: int):
                 .first()
             )
 
-            # Stop if the shipment was removed or manually changed.
-            if not shipment or shipment.shipment_status != expected_status:
+            # Stop if the shipment was removed, manually changed, or order cancelled.
+            if (
+                not shipment
+                or shipment.shipment_status != expected_status
+                or (shipment.order and shipment.order.order_status == "cancelled")
+            ):
                 return
 
             now = datetime.now(UTC)

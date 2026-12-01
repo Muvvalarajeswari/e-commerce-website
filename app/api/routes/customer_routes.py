@@ -7,6 +7,7 @@ from uuid import uuid4
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
 
+from app.config import settings
 from app.core.dependencies import get_current_customer
 from app.db.session import get_db
 from app.models import (
@@ -29,8 +30,12 @@ from app.schemas.return_request import ReturnRequestCreate
 from app.schemas.review import ProductReviewUpsert
 from app.services.email_service import (
     build_order_email_items,
+    send_admin_order_notification_email_safe,
+    send_admin_return_notification_email_safe,
     send_order_confirmation_email_safe,
+    send_return_submitted_email_safe,
 )
+from app.services.mock_courier import simulate_delivery
 from app.services.review_service import (
     customer_has_purchased_product,
     ensure_review_table,
@@ -76,22 +81,44 @@ def _schedule_order_confirmation_email(
     items: list[dict],
     tracking_number: str | None = None,
 ) -> None:
-    """Queue an order confirmation email when a purchase is confirmed."""
+    """Queue customer confirmation and admin alert emails when a purchase is confirmed."""
     to_email = getattr(customer, "email", None)
-    if not to_email:
-        return
+    customer_name = getattr(customer, "full_name", None)
 
-    background_tasks.add_task(
-        send_order_confirmation_email_safe,
-        to_email=to_email,
-        customer_name=getattr(customer, "full_name", None),
-        order_number=order.order_number,
-        total_amount=str(order.total_amount),
-        payment_method=order.payment_method,
-        payment_status=order.payment_status,
-        items=items,
-        tracking_number=tracking_number,
-    )
+    if to_email:
+        background_tasks.add_task(
+            send_order_confirmation_email_safe,
+            to_email=to_email,
+            customer_name=customer_name,
+            order_number=order.order_number,
+            total_amount=str(order.total_amount),
+            payment_method=order.payment_method,
+            payment_status=order.payment_status,
+            items=items,
+            tracking_number=tracking_number,
+        )
+
+    admin_email = (getattr(settings, "ADMIN_EMAIL", "") or "").strip()
+    if admin_email:
+        payment_reference = (
+            f"PAY-{order.order_number}"
+            if str(order.payment_status).lower() == "paid"
+            else f"COD-{order.order_number}"
+        )
+        background_tasks.add_task(
+            send_admin_order_notification_email_safe,
+            to_email=admin_email,
+            customer_name=customer_name,
+            customer_email=to_email,
+            order_id=order.id,
+            order_number=order.order_number,
+            total_amount=str(order.total_amount),
+            payment_method=order.payment_method,
+            payment_status=order.payment_status,
+            payment_reference=payment_reference,
+            items=items,
+            tracking_number=tracking_number,
+        )
 
 # ---------------------------------------------------------
 # 1. CUSTOMER PROFILE
@@ -389,8 +416,7 @@ def create_customer_order(
         db.commit()
         db.refresh(order)
 
-        # Send confirmation email for COD orders after the transaction succeeds.
-        # Shipment status advances only when the administrator updates it.
+        # Send confirmation email and start 2-minute simulated delivery for COD orders.
         if shipment:
             _schedule_order_confirmation_email(
                 background_tasks=background_tasks,
@@ -399,6 +425,7 @@ def create_customer_order(
                 items=response_items,
                 tracking_number=shipment.tracking_number,
             )
+            background_tasks.add_task(simulate_delivery, shipment.id)
 
         return {
             "message": "Order placed successfully.",
@@ -483,12 +510,14 @@ def simulate_customer_payment(
                 items=email_items,
                 tracking_number=shipment.tracking_number,
             )
+            background_tasks.add_task(simulate_delivery, shipment.id)
 
             return {
                 "message": "Simulated payment successful. Order confirmed.",
                 "payment_result": "success",
                 "order_id": order.id,
                 "order_number": order.order_number,
+                "payment_reference": f"PAY-{order.order_number}",
                 "order_status": order.order_status,
                 "payment_status": order.payment_status,
                 "payment_method": order.payment_method,
@@ -786,6 +815,7 @@ def track_customer_order(
 def create_return_request(
     order_id: int,
     request: ReturnRequestCreate,
+    background_tasks: BackgroundTasks = None,
     current_customer: Customer = Depends(get_current_customer),
     db: Session = Depends(get_db),
 ):
@@ -952,6 +982,41 @@ def create_return_request(
         # 10. Commit parent and child records in one transaction.
         db.commit()
         db.refresh(return_request)
+
+        if background_tasks is not None:
+            email_items = [
+                {
+                    "product_name": item["product_name"],
+                    "quantity": item["return_quantity"],
+                }
+                for item in response_items
+            ]
+            to_email = getattr(current_customer, "email", None)
+            customer_name = getattr(current_customer, "full_name", None)
+            if to_email:
+                background_tasks.add_task(
+                    send_return_submitted_email_safe,
+                    to_email=to_email,
+                    customer_name=customer_name,
+                    return_number=return_request.return_number,
+                    order_number=order.order_number,
+                    reason=return_request.reason,
+                    items=email_items,
+                )
+
+            admin_email = (getattr(settings, "ADMIN_EMAIL", "") or "").strip()
+            if admin_email:
+                background_tasks.add_task(
+                    send_admin_return_notification_email_safe,
+                    to_email=admin_email,
+                    customer_name=customer_name,
+                    customer_email=to_email,
+                    return_number=return_request.return_number,
+                    order_number=order.order_number,
+                    reason=return_request.reason,
+                    comments=return_request.comments,
+                    items=email_items,
+                )
 
         return {
             "message": "Return request submitted successfully.",

@@ -36,6 +36,8 @@ from app.schemas.shipment import (
 from app.services.email_service import (
     build_order_email_items,
     send_order_delivered_email_safe,
+    send_refund_status_email_safe,
+    send_return_decision_email_safe,
 )
 
 router = APIRouter(prefix="/admin", tags=["Administrator"])
@@ -639,6 +641,7 @@ def list_return_requests(
 @router.patch("/returns/{return_id}/approve")
 def approve_return_request(
     return_id: int,
+    background_tasks: BackgroundTasks,
     _: str = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
@@ -671,6 +674,20 @@ def approve_return_request(
         db.commit()
         db.refresh(return_request)
 
+        customer = getattr(return_request, "customer", None)
+        order = getattr(return_request, "order", None)
+        to_email = getattr(customer, "email", None)
+        if to_email:
+            background_tasks.add_task(
+                send_return_decision_email_safe,
+                to_email=to_email,
+                customer_name=getattr(customer, "full_name", None),
+                return_number=return_request.return_number,
+                order_number=getattr(order, "order_number", None),
+                decision="approved",
+                reason=getattr(return_request, "reason", None),
+            )
+
         return {
             "message": "Return request approved successfully.",
             "return_id": return_request.id,
@@ -695,6 +712,7 @@ def approve_return_request(
 def reject_return_request(
     return_id: int,
     request: AdminReturnRejectRequest,
+    background_tasks: BackgroundTasks,
     _: str = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
@@ -734,6 +752,21 @@ def reject_return_request(
 
         db.commit()
         db.refresh(return_request)
+
+        customer = getattr(return_request, "customer", None)
+        order = getattr(return_request, "order", None)
+        to_email = getattr(customer, "email", None)
+        if to_email:
+            background_tasks.add_task(
+                send_return_decision_email_safe,
+                to_email=to_email,
+                customer_name=getattr(customer, "full_name", None),
+                return_number=return_request.return_number,
+                order_number=getattr(order, "order_number", None),
+                decision="rejected",
+                reason=getattr(return_request, "reason", None),
+                admin_note=rejection_reason,
+            )
 
         return {
             "message": "Return request rejected successfully.",
@@ -805,9 +838,46 @@ def complete_return_request(
 # ---------------------------------------------------------
 
 
+def _schedule_refund_status_email(
+    background_tasks: BackgroundTasks | None,
+    db: Session,
+    refund: Refund,
+    order: Order | None = None,
+    return_request: ReturnRequest | None = None,
+    customer: Customer | None = None,
+) -> None:
+    """Queue a customer email notification for refund initiation, completion, or failure."""
+    if background_tasks is None:
+        return
+
+    resolved_customer = customer or db.query(Customer).filter(Customer.id == refund.customer_id).first()
+    to_email = getattr(resolved_customer, "email", None)
+    if not to_email:
+        return
+
+    resolved_order = order or db.query(Order).filter(Order.id == refund.order_id).first()
+    resolved_return = return_request or (
+        db.query(ReturnRequest).filter(ReturnRequest.id == refund.return_id).first()
+    )
+
+    background_tasks.add_task(
+        send_refund_status_email_safe,
+        to_email=to_email,
+        customer_name=getattr(resolved_customer, "full_name", None),
+        refund_number=refund.refund_number,
+        refund_amount=str(refund.refund_amount),
+        refund_status=refund.refund_status,
+        order_number=getattr(resolved_order, "order_number", None),
+        return_number=getattr(resolved_return, "return_number", None),
+        payment_reference=getattr(refund, "payment_reference", None),
+        admin_note=getattr(refund, "admin_note", None),
+    )
+
+
 @router.post("/returns/{return_id}/refund", status_code=201)
 def create_return_refund(
     return_id: int,
+    background_tasks: BackgroundTasks = None,
     _: str = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
@@ -925,6 +995,15 @@ def create_return_refund(
         db.commit()
         db.refresh(refund)
 
+        _schedule_refund_status_email(
+            background_tasks=background_tasks,
+            db=db,
+            refund=refund,
+            order=order,
+            return_request=return_request,
+            customer=getattr(return_request, "customer", None),
+        )
+
         return {
             "message": "Partial refund calculated and created successfully.",
             "refund_id": refund.id,
@@ -951,6 +1030,7 @@ def create_return_refund(
 def process_refund(
     refund_id: int,
     payment_reference: str,
+    background_tasks: BackgroundTasks = None,
     _: str = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
@@ -998,6 +1078,13 @@ def process_refund(
         db.commit()
         db.refresh(refund)
 
+        _schedule_refund_status_email(
+            background_tasks=background_tasks,
+            db=db,
+            refund=refund,
+            order=order,
+        )
+
         return {
             "message": "Refund marked as processed.",
             "refund_id": refund.id,
@@ -1021,6 +1108,7 @@ def process_refund(
 def fail_refund(
     refund_id: int,
     reason: str,
+    background_tasks: BackgroundTasks = None,
     _: str = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
@@ -1051,6 +1139,12 @@ def fail_refund(
 
         db.commit()
         db.refresh(refund)
+
+        _schedule_refund_status_email(
+            background_tasks=background_tasks,
+            db=db,
+            refund=refund,
+        )
 
         return {
             "message": "Refund marked as failed.",

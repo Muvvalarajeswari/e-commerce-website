@@ -10,6 +10,7 @@ import {
   Package,
   RotateCcw,
   ShieldCheck,
+  ShoppingBag,
   Truck,
   Users,
   X,
@@ -25,6 +26,7 @@ const PRIMARY_NAV = [
 
 const ADMIN_NAV = [
   { to: '/admin/documents', label: 'Document Management', icon: FolderKanban },
+  { to: '/admin/products', label: 'Products & Inventory', icon: ShoppingBag },
   { to: '/admin/customers', label: 'Customers', icon: Users },
   { to: '/admin/orders', label: 'All Orders', icon: Package },
   { to: '/admin/returns', label: 'Returns', icon: RotateCcw },

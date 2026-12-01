@@ -19,6 +19,7 @@ export default function ChatWindow({
   productId = '',
   onClearProductId,
   inputPlaceholder,
+  showSources = true,
 }) {
   const bottomRef = useRef(null);
 
@@ -87,6 +88,7 @@ export default function ChatWindow({
               content={msg.content}
               sources={msg.sources}
               timestamp={msg.timestamp}
+              showSources={showSources}
             />
           ))
         )}

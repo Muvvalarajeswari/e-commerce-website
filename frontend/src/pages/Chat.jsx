@@ -265,11 +265,6 @@ export default function Chat() {
                             <Clock className="h-3 w-3" />
                             {formatDateTime(item.created_at)}
                           </span>
-                          {item.sources?.length > 0 && (
-                            <span className="rounded bg-[#087E8B]/10 px-1.5 py-0.5 font-medium text-[#087E8B]">
-                              {item.sources.length} source{item.sources.length > 1 ? 's' : ''}
-                            </span>
-                          )}
                         </div>
                       </button>
                     </li>
@@ -293,6 +288,7 @@ export default function Chat() {
               quickPrompts={QUICK_PROMPTS}
               productId={productId}
               onClearProductId={() => setProductId('')}
+              showSources={false}
             />
           </section>
         </div>

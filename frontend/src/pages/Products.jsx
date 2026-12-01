@@ -22,7 +22,7 @@ import { extractApiError } from '../services/api';
 import { sendChatMessage } from '../services/chatService';
 import { getCustomerOrders, getCustomerReviews } from '../services/orderService';
 import { getProductById, getProductReviews, listProducts } from '../services/productService';
-import { formatDateTime, formatINR } from '../utils/formatters';
+import { formatDateTime, formatINR, getSourceTitle } from '../utils/formatters';
 import { getProductImage } from '../utils/productImages';
 
 const CART_STORAGE_KEY = 'shopassist_cart';
@@ -601,7 +601,7 @@ export default function Products() {
                         <div className="border-t border-slate-100 pt-2 text-xs text-slate-500">
                           Sources:{' '}
                           {policyAnswer.sources
-                            .map((s) => `${s.document_title} (v${s.version_number})`)
+                            .map((s) => getSourceTitle(s, { includeVersion: true }))
                             .join(', ')}
                         </div>
                       )}

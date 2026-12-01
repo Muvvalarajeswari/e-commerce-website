@@ -84,8 +84,14 @@ def _format_payment_method(payment_method: str | None) -> str:
     return labels.get(payment_method, str(payment_method))
 
 
+def _log_otp_to_terminal(purpose: str, to_email: str, otp: str) -> None:
+    """Print customer OTP details to the backend terminal alongside email delivery."""
+    print(f"[OTP] {purpose} | Email: {to_email} | OTP: {otp}", flush=True)
+
+
 def send_otp_email(to_email: str, otp: str) -> bool:
     """Send an email verification OTP using Gmail SMTP."""
+    _log_otp_to_terminal("Registration Verification", to_email, otp)
     body = f"""
 Hello,
 
@@ -111,6 +117,7 @@ E-commerce Support Team
 
 def send_password_reset_otp_email(to_email: str, otp: str) -> bool:
     """Send a password-reset OTP using Gmail SMTP."""
+    _log_otp_to_terminal("Password Reset", to_email, otp)
     body = f"""
 Hello,
 
@@ -222,37 +229,351 @@ E-commerce Support Team
     )
 
 
-def send_order_confirmation_email_safe(**kwargs) -> bool:
-    """Send order confirmation email without letting SMTP failures break callers."""
-    to_email = (kwargs.get("to_email") or "").strip()
-    if not to_email:
-        logger.warning("Skipping order confirmation email: missing recipient email.")
+def _safe_send_email(
+    recipient: str | None,
+    email_label: str,
+    reference: str | None,
+    sender_fn,
+) -> bool:
+    """Run an email sender safely without letting SMTP failures break callers."""
+    clean_recipient = (recipient or "").strip()
+    if not clean_recipient:
+        logger.warning("Skipping %s email: missing recipient email.", email_label)
         return False
 
     try:
-        return send_order_confirmation_email(**kwargs)
+        return sender_fn(clean_recipient)
     except Exception:
         logger.exception(
-            "Failed to send order confirmation email for order %s to %s.",
-            kwargs.get("order_number"),
-            to_email,
+            "Failed to send %s email for %s to %s.",
+            email_label,
+            reference or "N/A",
+            clean_recipient,
         )
         return False
+
+
+def send_admin_order_notification_email(
+    to_email: str,
+    customer_name: str | None,
+    customer_email: str | None,
+    order_id: int | str,
+    order_number: str,
+    total_amount: str | Decimal,
+    payment_method: str,
+    payment_status: str,
+    payment_reference: str | None = None,
+    items: list[dict] | None = None,
+    tracking_number: str | None = None,
+) -> bool:
+    """Notify the admin email when a customer places an order or completes payment."""
+    buyer_name = (customer_name or "").strip() or "Customer"
+    buyer_email = (customer_email or "").strip() or "N/A"
+    items_block = _format_order_items(items)
+    payment_ref = (
+        payment_reference
+        or (f"PAY-{order_number}" if str(payment_status).lower() == "paid" else f"COD-{order_number}")
+    )
+    tracking_line = (
+        f"Tracking Number: {tracking_number}\n" if tracking_number else ""
+    )
+
+    body = f"""
+Hello Admin,
+
+A customer order / payment has been recorded.
+
+Order ID: {order_id}
+Order Number: {order_number}
+Payment Number / ID: {payment_ref}
+Payment Method: {_format_payment_method(payment_method)}
+Payment Status: {payment_status}
+{tracking_line}Total Amount: Rs. {total_amount}
+
+Customer Name: {buyer_name}
+Customer Email: {buyer_email}
+
+Items Ordered:
+{items_block}
+
+Regards,
+E-commerce Support System
+"""
+    status_tag = "Payment Received" if str(payment_status).lower() == "paid" else "New Order"
+    return _send_email(
+        to_email=to_email,
+        subject=f"{status_tag} ({order_number} | {payment_ref}) - Admin Alert",
+        body=body,
+    )
+
+
+def send_return_submitted_email(
+    to_email: str,
+    customer_name: str | None,
+    return_number: str,
+    order_number: str | None,
+    reason: str | None = None,
+    items: list[dict] | None = None,
+) -> bool:
+    """Confirm to the customer that their return request was submitted."""
+    greeting_name = (customer_name or "").strip() or "Customer"
+    order_line = f"Order Number: {order_number}\n" if order_number else ""
+    reason_line = f"Reason: {reason}\n" if reason else ""
+    items_block = _format_order_items(items)
+
+    body = f"""
+Hello {greeting_name},
+
+We have received your return request and it is currently pending review.
+
+Return Number: {return_number}
+{order_line}{reason_line}
+Items Requested for Return:
+{items_block}
+
+We will notify you by email once our team approves or rejects your return request.
+
+Regards,
+E-commerce Support Team
+"""
+    return _send_email(
+        to_email=to_email,
+        subject=f"Return Request Submitted ({return_number}) - E-commerce Support",
+        body=body,
+    )
+
+
+def send_admin_return_notification_email(
+    to_email: str,
+    customer_name: str | None,
+    customer_email: str | None,
+    return_number: str,
+    order_number: str | None,
+    reason: str | None = None,
+    comments: str | None = None,
+    items: list[dict] | None = None,
+) -> bool:
+    """Notify the admin email when a customer submits a return request."""
+    buyer_name = (customer_name or "").strip() or "Customer"
+    buyer_email = (customer_email or "").strip() or "N/A"
+    order_line = f"Order Number: {order_number}\n" if order_number else ""
+    reason_line = f"Reason: {reason}\n" if reason else ""
+    comments_line = f"Comments: {comments}\n" if comments else ""
+    items_block = _format_order_items(items)
+
+    body = f"""
+Hello Admin,
+
+A customer has submitted a return request.
+
+Return Number: {return_number}
+{order_line}{reason_line}{comments_line}
+Customer Name: {buyer_name}
+Customer Email: {buyer_email}
+
+Returned Items:
+{items_block}
+
+Please review and approve or reject this return in the Admin Returns panel.
+
+Regards,
+E-commerce Support System
+"""
+    return _send_email(
+        to_email=to_email,
+        subject=f"New Return Request ({return_number}) - Admin Alert",
+        body=body,
+    )
+
+
+def send_refund_status_email(
+    to_email: str,
+    customer_name: str | None,
+    refund_number: str,
+    refund_amount: str | Decimal,
+    refund_status: str,
+    order_number: str | None = None,
+    return_number: str | None = None,
+    payment_reference: str | None = None,
+    admin_note: str | None = None,
+) -> bool:
+    """Notify a customer when a refund is initiated, processed, or failed."""
+    greeting_name = (customer_name or "").strip() or "Customer"
+    status_norm = (refund_status or "").strip().lower()
+    status_labels = {
+        "pending": ("Initiated", "Your refund has been initiated and is pending processing."),
+        "processed": ("Processed", "Great news! Your refund has been processed."),
+        "failed": ("Failed", "Unfortunately, your refund could not be processed."),
+    }
+    status_label, summary_line = status_labels.get(
+        status_norm,
+        (status_norm.title() or "Updated", f"Your refund status is now: {status_norm}."),
+    )
+
+    order_line = f"Order Number: {order_number}\n" if order_number else ""
+    return_line = f"Return Number: {return_number}\n" if return_number else ""
+    ref_line = (
+        f"Payment Reference / ID: {payment_reference}\n"
+        if payment_reference and payment_reference.strip()
+        else ""
+    )
+    note_line = (
+        f"Note / Reason: {admin_note}\n"
+        if admin_note and admin_note.strip()
+        else ""
+    )
+
+    body = f"""
+Hello {greeting_name},
+
+{summary_line}
+
+Refund Number: {refund_number}
+Refund Status: {status_label}
+Refund Amount: Rs. {refund_amount}
+{order_line}{return_line}{ref_line}{note_line}
+If you have any questions, please reach out through our support chat.
+
+Regards,
+E-commerce Support Team
+"""
+    return _send_email(
+        to_email=to_email,
+        subject=f"Refund {status_label} ({refund_number}) - E-commerce Support",
+        body=body,
+    )
+
+
+def send_return_decision_email(
+    to_email: str,
+    customer_name: str | None,
+    return_number: str,
+    order_number: str | None,
+    decision: str,
+    reason: str | None = None,
+    admin_note: str | None = None,
+) -> bool:
+    """Notify a customer when an admin approves or rejects their return request."""
+    greeting_name = (customer_name or "").strip() or "Customer"
+    normalized_decision = (decision or "").strip().lower()
+    is_approved = normalized_decision == "approved"
+    decision_label = "Approved" if is_approved else "Rejected"
+
+    order_line = f"Order Number: {order_number}\n" if order_number else ""
+    reason_line = f"Return Reason: {reason}\n" if reason else ""
+    note_line = (
+        f"Admin Note / Rejection Reason: {admin_note}\n"
+        if admin_note and admin_note.strip()
+        else ""
+    )
+    next_steps = (
+        "Your return request has been accepted. Once the returned product is received "
+        "and inspected, your refund will be initiated."
+        if is_approved
+        else "Unfortunately, your return request was rejected. Please review the reason "
+        "above or contact support chat if you need further assistance."
+    )
+
+    body = f"""
+Hello {greeting_name},
+
+Your return request status has been updated to: {decision_label}.
+
+Return Number: {return_number}
+{order_line}{reason_line}{note_line}
+{next_steps}
+
+Regards,
+E-commerce Support Team
+"""
+    return _send_email(
+        to_email=to_email,
+        subject=f"Return Request {decision_label} ({return_number}) - E-commerce Support",
+        body=body,
+    )
+
+
+def send_order_confirmation_email_safe(**kwargs) -> bool:
+    """Send order confirmation email without letting SMTP failures break callers."""
+    return _safe_send_email(
+        recipient=kwargs.get("to_email"),
+        email_label="order confirmation",
+        reference=kwargs.get("order_number"),
+        sender_fn=lambda recipient: send_order_confirmation_email(
+            **{**kwargs, "to_email": recipient}
+        ),
+    )
 
 
 def send_order_delivered_email_safe(**kwargs) -> bool:
     """Send order delivered email without letting SMTP failures break callers."""
-    to_email = (kwargs.get("to_email") or "").strip()
-    if not to_email:
-        logger.warning("Skipping order delivered email: missing recipient email.")
-        return False
+    return _safe_send_email(
+        recipient=kwargs.get("to_email"),
+        email_label="order delivered",
+        reference=kwargs.get("order_number"),
+        sender_fn=lambda recipient: send_order_delivered_email(
+            **{**kwargs, "to_email": recipient}
+        ),
+    )
 
-    try:
-        return send_order_delivered_email(**kwargs)
-    except Exception:
-        logger.exception(
-            "Failed to send order delivered email for order %s to %s.",
-            kwargs.get("order_number"),
-            to_email,
-        )
-        return False
+
+def send_admin_order_notification_email_safe(**kwargs) -> bool:
+    """Send admin order/payment alert without letting SMTP failures break callers."""
+    recipient = kwargs.get("to_email") or settings.ADMIN_EMAIL
+    return _safe_send_email(
+        recipient=recipient,
+        email_label="admin order notification",
+        reference=kwargs.get("order_number"),
+        sender_fn=lambda clean_recipient: send_admin_order_notification_email(
+            **{**kwargs, "to_email": clean_recipient}
+        ),
+    )
+
+
+def send_return_decision_email_safe(**kwargs) -> bool:
+    """Send return approve/reject email without letting SMTP failures break callers."""
+    return _safe_send_email(
+        recipient=kwargs.get("to_email"),
+        email_label="return decision",
+        reference=kwargs.get("return_number"),
+        sender_fn=lambda recipient: send_return_decision_email(
+            **{**kwargs, "to_email": recipient}
+        ),
+    )
+
+
+def send_return_submitted_email_safe(**kwargs) -> bool:
+    """Send return submitted email without letting SMTP failures break callers."""
+    return _safe_send_email(
+        recipient=kwargs.get("to_email"),
+        email_label="return submitted",
+        reference=kwargs.get("return_number"),
+        sender_fn=lambda recipient: send_return_submitted_email(
+            **{**kwargs, "to_email": recipient}
+        ),
+    )
+
+
+def send_admin_return_notification_email_safe(**kwargs) -> bool:
+    """Send admin return alert without letting SMTP failures break callers."""
+    recipient = kwargs.get("to_email") or settings.ADMIN_EMAIL
+    return _safe_send_email(
+        recipient=recipient,
+        email_label="admin return notification",
+        reference=kwargs.get("return_number"),
+        sender_fn=lambda clean_recipient: send_admin_return_notification_email(
+            **{**kwargs, "to_email": clean_recipient}
+        ),
+    )
+
+
+def send_refund_status_email_safe(**kwargs) -> bool:
+    """Send refund status email without letting SMTP failures break callers."""
+    return _safe_send_email(
+        recipient=kwargs.get("to_email"),
+        email_label="refund status",
+        reference=kwargs.get("refund_number"),
+        sender_fn=lambda recipient: send_refund_status_email(
+            **{**kwargs, "to_email": recipient}
+        ),
+    )
