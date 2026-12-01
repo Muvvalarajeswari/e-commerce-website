@@ -10,6 +10,7 @@ import Products from '../pages/Products';
 import Policies from '../pages/Policies';
 import AdminDocuments from '../pages/AdminDocuments';
 import AdminOperations from '../pages/AdminOperations';
+import AdminProducts from '../pages/AdminProducts';
 
 function DefaultRedirect() {
   const { isAuthenticated, isAdmin, loading } = useAuth();
@@ -109,6 +110,14 @@ export default function AppRoutes() {
         element={
           <AdminOnlyRoute>
             <AdminDocuments />
+          </AdminOnlyRoute>
+        }
+      />
+      <Route
+        path="/admin/products"
+        element={
+          <AdminOnlyRoute>
+            <AdminProducts />
           </AdminOnlyRoute>
         }
       />

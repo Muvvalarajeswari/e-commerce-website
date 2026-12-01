@@ -1,0 +1,42 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: ecommerce-postgres
+    environment:
+      POSTGRES_USER: chatbot_user
+      POSTGRES_PASSWORD: local_dev_password
+      POSTGRES_DB: ecommerce_chatbot
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chatbot_user -d ecommerce_chatbot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ecommerce-chatbot-backend:latest
+    container_name: ecommerce-chatbot-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        format: raw
+    environment:
+      DATABASE_URL: postgresql+psycopg://chatbot_user:local_dev_password@db:5432/ecommerce_chatbot
+    volumes:
+      - storage_data:/app/storage
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  storage_data:

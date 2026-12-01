@@ -1,0 +1,16 @@
+.venv
+venv
+__pycache__
+*.pyc
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+frontend
+database_backups
+storage
+.pytest_cache
+tests
+evaluation
+test_data

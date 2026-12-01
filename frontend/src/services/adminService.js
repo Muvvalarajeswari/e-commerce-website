@@ -91,3 +91,37 @@ export async function failAdminRefund(refundId, reason) {
   );
   return data;
 }
+
+export async function listAdminProducts({ limit = 100, offset = 0 } = {}) {
+  const { data } = await api.get('/admin/products', {
+    params: { limit, offset },
+  });
+  return data;
+}
+
+export async function createAdminProduct(payload) {
+  const { data } = await api.post('/admin/products', payload);
+  return data;
+}
+
+export async function updateAdminProduct(productId, payload) {
+  const { data } = await api.patch(
+    `/admin/products/${encodeURIComponent(productId)}`,
+    payload
+  );
+  return data;
+}
+
+export async function uploadAdminProductsCsv(file, onUploadProgress) {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const { data } = await api.post('/admin/products/upload-csv', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+    onUploadProgress,
+  });
+
+  return data;
+}

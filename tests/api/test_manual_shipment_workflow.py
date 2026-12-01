@@ -12,7 +12,7 @@ from app.schemas.payment import SimulatedPaymentRequest
 from app.schemas.shipment import ShipmentStatusUpdate
 
 
-def test_cod_order_stays_not_shipped_without_auto_delivery(monkeypatch):
+def test_cod_order_queues_confirmation_email_and_auto_delivery(monkeypatch):
     mock_db = MagicMock()
     query = mock_db.query.return_value
     query.filter.return_value = query
@@ -66,12 +66,14 @@ def test_cod_order_stays_not_shipped_without_auto_delivery(monkeypatch):
     assert result["order_status"] == "processing"
     assert len(created_shipments) == 1
     assert created_shipments[0].shipment_status == "not_shipped"
-    # Only confirmation email is queued; no auto-delivery background task.
-    assert len(background_tasks.tasks) == 1
-    assert background_tasks.tasks[0].func is customer_routes.send_order_confirmation_email_safe
+    task_funcs = [t.func for t in background_tasks.tasks]
+    assert customer_routes.send_order_confirmation_email_safe in task_funcs
+    assert customer_routes.simulate_delivery in task_funcs
+    delivery_tasks = [t for t in background_tasks.tasks if t.func is customer_routes.simulate_delivery]
+    assert delivery_tasks[0].args == (55,)
 
 
-def test_online_payment_stays_not_shipped_without_auto_delivery():
+def test_online_payment_queues_confirmation_email_and_auto_delivery():
     mock_db = MagicMock()
     order = SimpleNamespace(
         id=101,
@@ -118,8 +120,9 @@ def test_online_payment_stays_not_shipped_without_auto_delivery():
 
     assert result["order_status"] == "processing"
     assert result["shipment_status"] == "not_shipped"
-    assert len(background_tasks.tasks) == 1
-    assert background_tasks.tasks[0].func is customer_routes.send_order_confirmation_email_safe
+    task_funcs = [t.func for t in background_tasks.tasks]
+    assert customer_routes.send_order_confirmation_email_safe in task_funcs
+    assert customer_routes.simulate_delivery in task_funcs
 
 
 def test_admin_manual_shipment_progression_shipped_in_transit_delivered():
